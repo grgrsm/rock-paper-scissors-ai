@@ -1,0 +1,305 @@
+:root {
+    --main: #6b7fe0;
+    --main-dark: #5a6ccb;
+    --heading: #1f2430;
+    --text: #4a5365;
+    --muted: #6b7280;
+    --line: #dcdfe6;
+    --bs-body-bg: #ffffff;
+    --bs-body-color: var(--text);
+}
+
+* {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+body {
+    background: #fff;
+    color: var(--text);
+    font-family: "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.7;
+}
+
+.page {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 1.25rem 1.5rem 4rem;
+}
+
+/* Top bar */
+.top-bar {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+}
+
+/* Buttons */
+.btn-main,
+.btn-line {
+    font: inherit;
+    padding: 0.55rem 1.4rem;
+    border: 1px solid var(--main);
+    cursor: pointer;
+}
+
+.btn-main {
+    background: var(--main);
+    color: #fff;
+}
+
+.btn-main:hover:not(:disabled) {
+    background: var(--main-dark);
+    border-color: var(--main-dark);
+}
+
+.btn-line {
+    background: #fff;
+    color: var(--main);
+    border-color: var(--line);
+}
+
+.btn-line:hover:not(:disabled) {
+    border-color: var(--main);
+}
+
+.btn-main:disabled,
+.btn-line:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.btn-link-plain {
+    background: none;
+    border: none;
+    color: var(--muted);
+    text-decoration: underline;
+    font: inherit;
+    cursor: pointer;
+}
+
+button:focus-visible,
+.form-control:focus {
+    outline: 2px solid #aab4ee;
+    outline-offset: 1px;
+    border-color: var(--main);
+}
+
+/* Header */
+.hero {
+    text-align: center;
+    margin-top: 2rem;
+}
+
+.hero h1 {
+    color: var(--main);
+    font-weight: 700;
+    font-size: 2.6rem;
+    margin: 0;
+}
+
+.subtitle {
+    color: var(--main);
+    font-size: 1.2rem;
+    margin: 0.25rem 0 0;
+}
+
+/* Play area */
+.play {
+    text-align: center;
+    margin-top: 2.5rem;
+}
+
+.start {
+    color: #4a5568;
+    font-weight: 700;
+    font-size: 1.8rem;
+    margin-bottom: 1.25rem;
+}
+
+.move-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.status {
+    margin-top: 1rem;
+    color: var(--muted);
+}
+
+/* Result */
+.result {
+    text-align: center;
+    margin-top: 2rem;
+}
+
+.result-title {
+    color: var(--heading);
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.result-line {
+    margin: 0;
+}
+
+/* Text sections, like the "What is this?" block */
+.info {
+    margin-top: 3rem;
+}
+
+.info h2 {
+    color: var(--heading);
+    font-weight: 700;
+    font-size: 1.8rem;
+    margin-bottom: 1rem;
+}
+
+.info p {
+    margin-bottom: 1.1rem;
+}
+
+.label {
+    color: var(--heading);
+    font-weight: 600;
+}
+
+.hash {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.9rem;
+    word-break: break-all;
+}
+
+.verify {
+    color: var(--heading);
+    font-weight: 600;
+}
+
+.rule-item {
+    margin-bottom: 0.5rem;
+}
+
+.muted {
+    color: var(--muted);
+}
+
+/* Settings modal */
+.modal-content,
+.offcanvas {
+    background: #fff;
+    border: 1px solid var(--line);
+}
+
+.modal-title,
+.offcanvas-title {
+    color: var(--heading);
+    font-weight: 700;
+    font-size: 1.3rem;
+}
+
+.draft-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.draft-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    border: 1px solid var(--line);
+    padding: 0.4rem 0.6rem;
+    margin-bottom: 0.5rem;
+}
+
+.draft-item .drag-handle {
+    cursor: grab;
+    color: var(--muted);
+    user-select: none;
+    font-size: 0.85rem;
+}
+
+.draft-item input {
+    flex: 1;
+    min-width: 0;
+}
+
+.draft-item .remove-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    text-decoration: underline;
+    font: inherit;
+    cursor: pointer;
+}
+
+.draft-item .remove-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.draft-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 1rem;
+}
+
+.sortable-ghost {
+    opacity: 0.5;
+}
+
+/* Help bot */
+.chat-log {
+    overflow-y: auto;
+    min-height: 200px;
+}
+
+.bubble {
+    max-width: 92%;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.5rem;
+    border: 1px solid var(--line);
+    white-space: pre-wrap;
+}
+
+.bubble.user {
+    margin-left: auto;
+    background: #eef0fb;
+}
+
+.bubble .bubble-source {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+.chip-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+}
+
+.chip {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--main);
+    text-decoration: underline;
+    font: inherit;
+    font-size: 0.9rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.chat-form {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
