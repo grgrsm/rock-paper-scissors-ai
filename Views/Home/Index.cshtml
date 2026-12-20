@@ -19,27 +19,41 @@
     </header>
 
     <section class="play">
-        <h2>Start Game</h2>
+        <h2 class="start">Start Game</h2>
         <div class="move-row" id="moveButtons"></div>
         <button type="button" class="btn-line" id="nextRound">New round</button>
         <p class="status" id="status" hidden></p>
-        <p class="result" id="result" hidden></p>
+    </section>
+
+    <section class="result reveal" hidden>
+        <h2 class="result-title" id="outcomeBanner"></h2>
+        <p class="result-line">You chose <strong id="playerName"></strong>. The computer chose <strong id="computerName"></strong>.</p>
     </section>
 
     <section class="info">
-        <h2>Fairness</h2>
-        <dl class="facts">
-            <div><dt>Sealed code</dt><dd id="sealed"></dd></div>
-            <div class="reveal" hidden><dt>Move</dt><dd id="revealMove"></dd></div>
-            <div class="reveal" hidden><dt>Key</dt><dd id="revealKey"></dd></div>
-            <div class="reveal" hidden><dt>Recalculated</dt><dd id="revealHash"></dd></div>
-            <div class="reveal" hidden><dt>Check</dt><dd id="revealCheck"></dd></div>
-        </dl>
+        <h2>Computer's sealed move</h2>
+        <p>
+            Before you choose, the computer has already picked its move. The code below is the HMAC-SHA256 of that move.
+            If the computer changed its move after your choice, this code would no longer match.
+        </p>
+        <p class="hash" id="sealed">Sealing...</p>
+    </section>
+
+    <section class="info reveal" hidden>
+        <h2>Verification</h2>
+        <p>After the round, the computer reveals its secret key. Your browser calculates the HMAC again and compares it with the sealed code.</p>
+        <p><span class="label">Message (computer's move)</span><br /><span class="hash" id="revealMove"></span></p>
+        <p><span class="label">Secret key (hex)</span><br /><span class="hash" id="revealKey"></span></p>
+        <p><span class="label">Sealed code shown before your move</span><br /><span class="hash" id="revealSealed"></span></p>
+        <p><span class="label">HMAC-SHA256 calculated in your browser</span><br /><span class="hash" id="revealHash"></span></p>
+        <p class="verify" id="revealCheck"></p>
+        <p>You can also check it yourself with any HMAC-SHA256 tool: use the hex key above as the key and the move name as the message.</p>
     </section>
 
     <section class="info">
         <h2>Rules</h2>
-        <ul class="rules" id="rulesList"></ul>
+        <p>Each move beats the moves right before it in the list and loses to the moves right after it. The list wraps around, so the order set in Moves decides everything.</p>
+        <div id="rulesList"></div>
     </section>
 </div>
 
@@ -52,7 +66,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <p class="muted">Odd number of moves. The order sets who beats whom.</p>
+                <p class="muted">Use an odd number of moves, at least @Settings.MinMoves. Drag a row by the handle to reorder: the order defines who beats whom.</p>
                 <ul class="draft-list" id="draftList"></ul>
                 <div class="draft-bar">
                     <button type="button" class="btn-line" id="addMove">Add move</button>
@@ -61,7 +75,7 @@
                 <p class="status" id="settingsError" hidden></p>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn-link-plain me-auto" id="resetMoves">Reset</button>
+                <button type="button" class="btn-link-plain me-auto" id="resetMoves">Reset to default</button>
                 <button type="button" class="btn-line" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn-main" id="saveMoves">Save</button>
             </div>
@@ -93,8 +107,8 @@
 </div>
 
 @section Scripts {
-    <script src="~/js/common.js"></script>
-    <script src="~/js/game.js"></script>
-    <script src="~/js/settings.js"></script>
-    <script src="~/js/help.js"></script>
+    <script src="~/js/common.js" asp-append-version="true"></script>
+    <script src="~/js/game.js" asp-append-version="true"></script>
+    <script src="~/js/settings.js" asp-append-version="true"></script>
+    <script src="~/js/help.js" asp-append-version="true"></script>
 }

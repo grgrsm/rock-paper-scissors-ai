@@ -24,9 +24,18 @@
             var beaten = moves.filter(function (other, j) {
                 return D.beats(i, j, moves.length);
             });
-            var item = document.createElement("li");
-            item.textContent = name + " beats " + beaten.join(", ");
-            list.appendChild(item);
+            var beatenBy = moves.filter(function (other, j) {
+                return D.beats(j, i, moves.length);
+            });
+
+            var line = document.createElement("div");
+            line.className = "rule-item";
+            var title = document.createElement("strong");
+            title.textContent = name;
+            line.appendChild(title);
+            line.appendChild(document.createTextNode(
+                " beats " + beaten.join(", ") + ". Loses to " + beatenBy.join(", ") + "."));
+            list.appendChild(line);
         });
     }
 
@@ -52,7 +61,6 @@
     function startRound() {
         round = null;
         D.setText("status", "");
-        D.setText("result", "");
         setRevealVisible(false);
         D.el("sealed").textContent = "...";
         setButtonsEnabled(false);
@@ -100,7 +108,9 @@
     }
 
     function showOutcome(data) {
-        D.setText("result", outcomeText(data));
+        D.el("outcomeBanner").textContent = outcomeText(data);
+        D.el("playerName").textContent = data.playerMove;
+        D.el("computerName").textContent = data.computerMove;
     }
 
     // ---- verification ----
@@ -108,20 +118,24 @@
     function showReveal(data, sealed) {
         D.el("revealMove").textContent = data.computerMove;
         D.el("revealKey").textContent = data.key;
+        D.el("revealSealed").textContent = sealed;
         D.el("revealHash").textContent = "...";
         D.el("revealCheck").textContent = "";
         setRevealVisible(true);
 
         if (!window.crypto || !window.crypto.subtle) {
-            D.el("revealCheck").textContent = "Cannot verify in this browser";
+            D.el("revealCheck").textContent =
+                "Your browser cannot calculate HMAC here. Use an external HMAC-SHA256 tool with the values above.";
             return;
         }
 
         hmacHex(data.key, data.computerMove).then(function (hex) {
             D.el("revealHash").textContent = hex;
-            D.el("revealCheck").textContent = hex === sealed ? "Match" : "No match";
+            D.el("revealCheck").textContent = hex === sealed
+                ? "The codes match. The computer's move was fixed before you chose."
+                : "The codes do not match.";
         }).catch(function () {
-            D.el("revealCheck").textContent = "Cannot verify in this browser";
+            D.el("revealCheck").textContent = "Could not verify in the browser.";
         });
     }
 
