@@ -11,7 +11,7 @@ public class HelpBotService
     private const string PromptFile = "HelpPrompt.txt";
     private const string FactsPlaceholder = "{facts}";
     private const string ErrorField = "error";
-    private static readonly string[] ErrorCodeFields = new string[] { "code", "type" };
+    private static readonly string[] ErrorCodeFields = new string[] { "code", "type", "status" };
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly AppSettings _settings;
@@ -80,13 +80,18 @@ public class HelpBotService
         return answer.Trim();
     }
 
-    // The API describes its errors as { "error": { "code": "...", "type": "..." } }.
+    // OpenAI: { "error": { "code": "...", "type": "..." } }. Gemini: { "error": { "status": "..." } }, sometimes inside an array.
     private string ReadErrorCode(string body, int statusCode)
     {
         try
         {
             using JsonDocument document = JsonDocument.Parse(body);
-            foreach (JsonProperty property in document.RootElement.EnumerateObject())
+            JsonElement root = document.RootElement;
+            if (root.ValueKind == JsonValueKind.Array && root.GetArrayLength() > 0)
+            {
+                root = root[0];
+            }
+            foreach (JsonProperty property in root.EnumerateObject())
             {
                 if (property.Name == ErrorField)
                 {
@@ -100,11 +105,9 @@ public class HelpBotService
         }
         catch (JsonException)
         {
-            // Not JSON: fall back to the status code.
         }
         catch (InvalidOperationException)
         {
-            // JSON, but not an object: fall back to the status code.
         }
         return statusCode.ToString();
     }
@@ -133,7 +136,6 @@ public class HelpBotService
         return _promptTemplate.Replace(FactsPlaceholder, BuildFacts(moves));
     }
 
-    // The rules are sent as data (JSON), in game order, not as written sentences.
     private string BuildFacts(List<string> moves)
     {
         List<MoveRelation> relations = new List<MoveRelation>();
