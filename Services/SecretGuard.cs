@@ -15,7 +15,7 @@ public class SecretGuard
     {
         _minLength = settings.SecretMinLength;
 
-        AddSecret(settings.LlmApiKey);
+        AddSecret(settings.GeminiApiKey);
         foreach (DictionaryEntry variable in Environment.GetEnvironmentVariables())
         {
             AddSecret(variable.Value as string);

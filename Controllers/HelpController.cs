@@ -41,15 +41,25 @@ public class HelpController : ApiController
             string answer = await _helpBot.AskAsync(request.Question.Trim(), request.Moves);
             return Ok(new AskResponse { Answer = answer });
         }
-        catch (LlmException ex)
+        catch (GeminiException ex)
         {
             _logger.LogWarning(ex, "The model API returned status {Status} ({Code}).", ex.StatusCode, ex.Code);
             return Fail(StatusCodes.Status502BadGateway, ex.Code);
         }
-        catch (Exception ex)
+        catch (TaskCanceledException ex)
+        {
+            _logger.LogWarning(ex, "The model API did not answer in time.");
+            return Fail(StatusCodes.Status502BadGateway, HelpErrors.Timeout);
+        }
+        catch (HttpRequestException ex)
         {
             _logger.LogWarning(ex, "The model API could not be reached.");
             return Fail(StatusCodes.Status502BadGateway, HelpErrors.Unreachable);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "The model API answer could not be read.");
+            return Fail(StatusCodes.Status502BadGateway, HelpErrors.BadResponse);
         }
     }
 

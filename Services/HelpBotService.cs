@@ -1,4 +1,3 @@
-using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using MoveGame.Models;
@@ -10,8 +9,12 @@ public class HelpBotService
     private const string PromptFolder = "Resources";
     private const string PromptFile = "HelpPrompt.txt";
     private const string FactsPlaceholder = "{facts}";
+    private const string ApiKeyHeader = "x-goog-api-key";
+    private const string GenerateAction = ":generateContent";
+    private const string UserRole = "user";
     private const string ErrorField = "error";
-    private static readonly string[] ErrorCodeFields = new string[] { "code", "type", "status" };
+    private static readonly string[] ErrorCodeFields = new string[] { "status" };
+    private static readonly string[] TextFields = new string[] { "text" };
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly AppSettings _settings;
@@ -34,64 +37,90 @@ public class HelpBotService
 
     public bool IsConfigured()
     {
-        return !string.IsNullOrWhiteSpace(_settings.LlmApiKey);
+        return !string.IsNullOrWhiteSpace(_settings.GeminiApiKey);
     }
 
-    // Throws LlmException if the model API answers with an error.
+    // Throws GeminiException if the Gemini API answers with an error.
     public async Task<string> AskAsync(string question, List<string> moves)
     {
+        if (!Uri.IsWellFormedUriString(_settings.GeminiBaseUrl, UriKind.Absolute))
+        {
+            throw new GeminiException(StatusCodes.Status500InternalServerError, HelpErrors.BadUrl, _settings.GeminiBaseUrl);
+        }
         HttpRequestMessage request = BuildRequest(question, moves);
 
         HttpClient client = _httpClientFactory.CreateClient();
-        client.Timeout = TimeSpan.FromSeconds(_settings.LlmTimeoutSeconds);
+        client.Timeout = TimeSpan.FromSeconds(_settings.GeminiTimeoutSeconds);
 
         HttpResponseMessage response = await client.SendAsync(request);
         string body = await response.Content.ReadAsStringAsync();
         if (!response.IsSuccessStatusCode)
         {
             int status = (int)response.StatusCode;
-            throw new LlmException(status, ReadErrorCode(body, status), body);
+            throw new GeminiException(status, ReadErrorCode(body, status), body);
         }
         return _secretGuard.Redact(ReadAnswer(body));
     }
 
     private HttpRequestMessage BuildRequest(string question, List<string> moves)
     {
-        ChatRequest body = new ChatRequest();
-        body.Model = _settings.LlmModel;
-        body.Messages.Add(new ChatMessage { Role = "system", Content = BuildSystemPrompt(moves) });
-        body.Messages.Add(new ChatMessage { Role = "user", Content = question });
+        GeminiRequest body = new GeminiRequest();
+        body.SystemInstruction.Parts.Add(new GeminiPart { Text = BuildSystemPrompt(moves) });
 
-        HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, _settings.LlmBaseUrl.TrimEnd('/') + "/chat/completions");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _settings.LlmApiKey);
+        GeminiContent userMessage = new GeminiContent { Role = UserRole };
+        userMessage.Parts.Add(new GeminiPart { Text = question });
+        body.Contents.Add(userMessage);
+
+        string url = _settings.GeminiBaseUrl.TrimEnd('/') + "/models/" + Uri.EscapeDataString(_settings.GeminiModel) + GenerateAction;
+        HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.Add(ApiKeyHeader, _settings.GeminiApiKey);
         request.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
         return request;
     }
 
+    // The answer is in candidates[0].content.parts[].text. A blocked prompt or reply has no such parts.
     private string ReadAnswer(string responseText)
     {
         using JsonDocument document = JsonDocument.Parse(responseText);
-        JsonElement message = document.RootElement.GetProperty("choices")[0].GetProperty("message");
-        string answer = message.GetProperty("content").GetString();
+        string answer = "";
+        try
+        {
+            JsonElement parts = document.RootElement.GetProperty("candidates")[0].GetProperty("content").GetProperty("parts");
+            answer = JoinTexts(parts);
+        }
+        catch (KeyNotFoundException)
+        {
+            // No candidates or no content: handled as an empty answer below.
+        }
+        catch (IndexOutOfRangeException)
+        {
+            // An empty candidates list: handled as an empty answer below.
+        }
+
         if (string.IsNullOrWhiteSpace(answer))
         {
-            throw new LlmException(StatusCodes.Status502BadGateway, HelpErrors.EmptyAnswer, responseText);
+            throw new GeminiException(StatusCodes.Status502BadGateway, HelpErrors.EmptyAnswer, responseText);
         }
         return answer.Trim();
     }
 
-    // OpenAI: { "error": { "code": "...", "type": "..." } }. Gemini: { "error": { "status": "..." } }, sometimes inside an array.
+    private string JoinTexts(JsonElement parts)
+    {
+        StringBuilder text = new StringBuilder();
+        foreach (JsonElement part in parts.EnumerateArray())
+        {
+            text.Append(FindFirstString(part, TextFields));
+        }
+        return text.ToString();
+    }
+
+    // Gemini describes its errors as { "error": { "code": 429, "status": "RESOURCE_EXHAUSTED" } }.
     private string ReadErrorCode(string body, int statusCode)
     {
         try
         {
             using JsonDocument document = JsonDocument.Parse(body);
-            JsonElement root = document.RootElement;
-            if (root.ValueKind == JsonValueKind.Array && root.GetArrayLength() > 0)
-            {
-                root = root[0];
-            }
-            foreach (JsonProperty property in root.EnumerateObject())
+            foreach (JsonProperty property in document.RootElement.EnumerateObject())
             {
                 if (property.Name == ErrorField)
                 {
@@ -105,9 +134,11 @@ public class HelpBotService
         }
         catch (JsonException)
         {
+            // Not JSON: fall back to the status code.
         }
         catch (InvalidOperationException)
         {
+            // JSON, but not an object: fall back to the status code.
         }
         return statusCode.ToString();
     }
@@ -136,6 +167,7 @@ public class HelpBotService
         return _promptTemplate.Replace(FactsPlaceholder, BuildFacts(moves));
     }
 
+    // The rules are sent as data (JSON), in game order, not as written sentences.
     private string BuildFacts(List<string> moves)
     {
         List<MoveRelation> relations = new List<MoveRelation>();

@@ -16,10 +16,10 @@ public class AppSettings
     public int NameApiAttempts { get; set; }
     public int NameApiTimeoutSeconds { get; set; }
 
-    public string LlmApiKey { get; set; } = "";
-    public string LlmBaseUrl { get; set; } = "";
-    public string LlmModel { get; set; } = "";
-    public int LlmTimeoutSeconds { get; set; }
+    public string GeminiApiKey { get; set; } = "";
+    public string GeminiBaseUrl { get; set; } = "";
+    public string GeminiModel { get; set; } = "";
+    public int GeminiTimeoutSeconds { get; set; }
 
     public static AppSettings Load(IConfiguration configuration)
     {
@@ -36,10 +36,10 @@ public class AppSettings
         settings.NameApiAttempts = ReadInt(configuration, "NAME_API_ATTEMPTS");
         settings.NameApiTimeoutSeconds = ReadInt(configuration, "NAME_API_TIMEOUT_SECONDS");
 
-        settings.LlmApiKey = (configuration["LLM_API_KEY"] ?? "").Trim();
-        settings.LlmBaseUrl = configuration["LLM_BASE_URL"].Trim();
-        settings.LlmModel = configuration["LLM_MODEL"].Trim();
-        settings.LlmTimeoutSeconds = ReadInt(configuration, "LLM_TIMEOUT_SECONDS");
+        settings.GeminiApiKey = (configuration["GEMINI_API_KEY"] ?? "").Trim();
+        settings.GeminiBaseUrl = configuration["GEMINI_BASE_URL"].Trim();
+        settings.GeminiModel = configuration["GEMINI_MODEL"].Trim();
+        settings.GeminiTimeoutSeconds = ReadInt(configuration, "GEMINI_TIMEOUT_SECONDS");
         return settings;
     }
 
